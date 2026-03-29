@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Opportunity Radar | PS6 AI for Indian Investor</title>
+    <meta name="description" content="AI-powered financial intelligence platform for Indian equity investors. Real-time signal detection from BSE/NSE filings.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #070d19;
+            --panel-bg: #111a2f;
+            --panel-border: #1e2b46;
+            --et-orange: #f25c27;
+            --et-orange-rgb: 242, 92, 39;
+            --et-orange-hover: #e04a15;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --text-dark: #cbd5e1;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --font-family: 'Inter', sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background: var(--panel-border); border-radius: 4px; }
+
+        /* HEADER */
+        .header {
+            background: var(--panel-bg);
+            border-bottom: 1px solid var(--panel-border);
+            padding: 0.75rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            z-index: 10;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .header-left { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        .logo {
+            color: var(--et-orange);
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            white-space: nowrap;
+        }
+        .system-status {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            background: rgba(242, 92, 39, 0.1);
+            border: 1px solid rgba(242, 92, 39, 0.2);
+            padding: 0.2rem 0.6rem;
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            white-space: nowrap;
+        }
+        .status-dot {
+            width: 7px; height: 7px;
+            background: var(--et-orange);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--et-orange);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; box-shadow: 0 0 0 0 rgba(242, 92, 39, 0.4); }
+            70% { opacity: 0.6; box-shadow: 0 0 0 6px rgba(242, 92, 39, 0); }
+            100% { opacity: 1; }
+        }
+        .header-right { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+        .api-key-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--panel-border);
+            padding: 0.3rem 0.5rem;
+            border-radius: 6px;
+        }
+        .api-key-group:focus-within {
+            border-color: rgba(var(--et-orange-rgb), 0.5);
+        }
+        .api-key-group label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        .api-key-input {
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-family: monospace;
+            font-size: 0.8rem;
+            width: 160px;
+            outline: none;
+        }
+        .api-key-input::placeholder { color: var(--text-muted); }
+        .header-tag {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        /* MAIN LAYOUT */
+        .container {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* LEFT PANEL: FEED */
+        .feed-panel {
+            background: var(--panel-bg);
+            border-right: 1px solid var(--panel-border);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+        .panel-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--panel-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .panel-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn {
+            background: var(--et-orange);
+            color: white;
+            border: none;
+            padding: 0.45rem 0.85rem;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            white-space: nowrap;
+        }
+        .btn:hover { background: var(--et-orange-hover); transform: translateY(-1px); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--panel-border);
+            color: var(--text-dark);
+        }
+        .btn-outline:hover {
+            background: rgba(255,255,255,0.05);
+            border-color: var(--text-muted);
+        }
+        .feed-list {
+            flex: 1 1 0;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        /* SIGNAL CARD */
+        .signal-card {
+            background: var(--bg-dark);
+            border: 1px solid var(--panel-border);
+            border-radius: 8px;
+            padding: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .signal-card:hover { border-color: rgba(var(--et-orange-rgb), 0.5); transform: translateY(-2px); }
+        .signal-card.active {
+            border-color: var(--et-orange);
+            background: rgba(var(--et-orange-rgb), 0.05);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .signal-card.active::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0; bottom: 0;
+            width: 3px;
+            background: var(--et-orange);
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .signal-card.new-card { animation: fadeInUp 0.5s ease-out; }
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.6rem;
+        }
+        .company-info { display: flex; flex-direction: column; gap: 0.2rem; }
+        .company-name { font-weight: 600; font-size: 0.95rem; }
+        .ticker {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            background: var(--panel-bg);
+            padding: 0.1rem 0.4rem;
+            border-radius: 4px;
+            border: 1px solid var(--panel-border);
+            width: fit-content;
+            font-family: monospace;
+        }
+        .confidence-badge {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            font-size: 0.7rem;
+            padding: 0.15rem 0.45rem;
+            border-radius: 4px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.2rem;
+            white-space: nowrap;
+        }
+        .signal-type {
+            font-size: 0.8rem;
+            color: var(--et-orange);
+            font-weight: 500;
+            margin-bottom: 0.4rem;
+        }
+        .card-rationale {
+            font-size: 0.78rem;
+            color: var(--text-dark);
+            margin-top: 0.4rem;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .sector-source {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-top: 0.6rem;
+            border-top: 1px solid var(--panel-border);
+            padding-top: 0.6rem;
+        }
+
+        /* LOADING */
+        .loading-card {
+            border: 1px dashed var(--et-orange);
+            padding: 1.25rem;
+            text-align: center;
+            color: var(--et-orange);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.6rem;
+            background: rgba(var(--et-orange-rgb), 0.05);
+            animation: radarBorder 2s infinite;
+        }
+        .radar-spinner {
+            width: 22px; height: 22px;
+            border: 3px solid rgba(var(--et-orange-rgb), 0.2);
+            border-top-color: var(--et-orange);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes radarBorder {
+            0% { border-color: rgba(var(--et-orange-rgb), 0.3); }
+            50% { border-color: rgba(var(--et-orange-rgb), 1); box-shadow: 0 0 10px rgba(var(--et-orange-rgb), 0.2); }
+            100% { border-color: rgba(var(--et-orange-rgb), 0.3); }
+        }
+
+        /* RIGHT PANEL */
+        .details-panel {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow-y: auto;
+            background: var(--bg-dark);
+        }
+
+        /* SCORING */
+        .scoring-section {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--panel-border);
+            background: linear-gradient(180deg, var(--panel-bg) 0%, var(--bg-dark) 100%);
+            flex-shrink: 0;
+        }
+        .scoring-header { margin-bottom: 1.25rem; }
+        .scoring-top-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+        .detail-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.35rem; }
+        .detail-meta { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.75rem; }
+        .detail-rationale {
+            background: rgba(255,255,255,0.03);
+            padding: 0.85rem;
+            border-left: 3px solid var(--et-orange);
+            border-radius: 0 4px 4px 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: var(--text-main);
+        }
+        .scoring-body {
+            display: grid;
+            grid-template-columns: 1fr 200px;
+            gap: 1.5rem;
+            align-items: start;
+        }
+        .scores-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.25rem;
+        }
+        .score-item { display: flex; flex-direction: column; gap: 0.35rem; }
+        .score-label-wrap { display: flex; justify-content: space-between; font-size: 0.8rem; }
+        .score-label { color: var(--text-dark); font-weight: 500; }
+        .score-value { font-weight: 700; color: var(--et-orange); font-family: monospace; font-size: 0.95rem; }
+        .score-bar-bg { height: 5px; background: var(--panel-border); border-radius: 3px; overflow: hidden; }
+        .score-bar-fill {
+            height: 100%;
+            background: var(--et-orange);
+            width: 0%;
+            transition: width 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            border-radius: 3px;
+            box-shadow: 0 0 8px rgba(var(--et-orange-rgb), 0.5);
+        }
+        .radar-chart-wrap {
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            padding: 0.75rem;
+            border: 1px solid var(--panel-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* CHAT */
+        .chat-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 350px;
+        }
+        .chat-header {
+            padding: 0.85rem 1.5rem;
+            border-bottom: 1px solid var(--panel-border);
+            background: var(--panel-bg);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-shrink: 0;
+        }
+        .chat-header i { color: var(--text-muted); }
+        .chat-header h3 { font-size: 0.9rem; font-weight: 600; color: var(--text-dark); }
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+        .message { display: flex; gap: 0.75rem; max-width: 85%; }
+        .message.user { align-self: flex-end; flex-direction: row-reverse; }
+        .avatar {
+            width: 30px; height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+            background: var(--panel-border);
+        }
+        .message.user .avatar { background: var(--panel-bg); color: var(--text-muted); border: 1px solid var(--panel-border); }
+        .message.ai .avatar { background: var(--et-orange); color: white; box-shadow: 0 0 10px rgba(var(--et-orange-rgb), 0.3); }
+        .msg-bubble {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            padding: 0.85rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: var(--text-main);
+            white-space: pre-wrap;
+        }
+        .message.user .msg-bubble {
+            background: rgba(var(--et-orange-rgb), 0.05);
+            border-color: rgba(var(--et-orange-rgb), 0.3);
+            border-top-right-radius: 2px;
+        }
+        .message.ai .msg-bubble { border-top-left-radius: 2px; }
+        .typing-indicator { display: flex; gap: 4px; padding: 0.4rem 0; }
+        .typing-dot {
+            width: 6px; height: 6px;
+            background: var(--et-orange);
+            border-radius: 50%;
+            animation: typeFade 1.4s infinite;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typeFade { 0%, 100% { opacity: 0.3; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.1); } }
+
+        .chat-input-area {
+            padding: 1rem 1.5rem;
+            background: var(--panel-bg);
+            border-top: 1px solid var(--panel-border);
+            flex-shrink: 0;
+        }
+        .input-wrapper {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--panel-border);
+            padding: 0.4rem;
+            border-radius: 8px;
+        }
+        .input-wrapper:focus-within { border-color: rgba(var(--et-orange-rgb), 0.5); box-shadow: 0 0 0 2px rgba(var(--et-orange-rgb), 0.1); }
+        .chat-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 0.9rem;
+            padding: 0.4rem;
+            resize: none;
+            outline: none;
+        }
+        .chat-input::placeholder { color: var(--text-muted); }
+        .btn-send {
+            background: var(--et-orange);
+            color: white;
+            border: none;
+            width: 36px; height: 36px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .btn-send:hover { background: var(--et-orange-hover); }
+        .btn-send:disabled { background: var(--panel-border); color: var(--text-muted); cursor: not-allowed; }
+
+        /* MOBILE */
+        @media (max-width: 900px) {
+            .container { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+            .feed-panel { max-height: 45vh; border-right: none; border-bottom: 1px solid var(--panel-border); }
+            .scoring-body { grid-template-columns: 1fr; }
+            .radar-chart-wrap { max-width: 220px; margin: 0 auto; }
+            .scores-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 600px) {
+            .header { padding: 0.5rem 0.75rem; }
+            .logo { font-size: 1.1rem; }
+            .api-key-group { display: none; }
+            .panel-header { padding: 0.75rem; }
+            .feed-list { padding: 0.5rem; }
+            .scoring-section { padding: 1rem; }
+            .chat-messages { padding: 0.75rem; }
+            .chat-input-area { padding: 0.75rem; }
+            .message { max-width: 95%; }
+        }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            z-index: 1000;
+            animation: fadeInUp 0.3s ease-out;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .toast.success { border-color: var(--success); }
+        .toast.success i { color: var(--success); }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">
+                <i class="fa-solid fa-satellite-dish"></i>
+                OPPORTUNITY RADAR
+            </div>
+            <div class="system-status">
+                <div class="status-dot"></div>
+                Live: claude-sonnet-4-20250514
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="api-key-group">
+                <label><i class="fa-solid fa-key"></i></label>
+                <input type="password" id="apiKeyInput" class="api-key-input" placeholder="sk-ant-api03-..." title="Paste your Anthropic API key here for live demo">
+            </div>
+            <span class="header-tag">PS6 AI FOR INDIAN INVESTOR</span>
+        </div>
+    </header>
+
+    <!-- CONTENT -->
+    <main class="container">
+
+        <!-- LEFT FEED PANEL -->
+        <aside class="feed-panel">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <i class="fa-solid fa-bolt"></i> Live Signals
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn btn-outline" id="btnExport" onclick="exportReport()" title="Download selected signal report">
+                        <i class="fa-solid fa-download"></i> Export
+                    </button>
+                    <button class="btn" id="btnScan" onclick="scanNewFiling()">
+                        <i class="fa-solid fa-file-contract"></i> Scan Filing
+                    </button>
+                </div>
+            </div>
+            <div class="feed-list" id="feedList"></div>
+        </aside>
+
+        <!-- RIGHT DETAILS PANEL -->
+        <section class="details-panel">
+
+            <!-- SCORING -->
+            <div class="scoring-section" id="scoringSection" style="display: none;">
+                <div class="scoring-header">
+                    <div class="scoring-top-row">
+                        <div>
+                            <h2 class="detail-title" id="detailCompanyName">—</h2>
+                            <div class="detail-meta" id="detailMeta">Select a signal</div>
+                        </div>
+                    </div>
+                    <div class="detail-rationale" id="detailRationale">—</div>
+                </div>
+
+                <div class="scoring-body">
+                    <div class="scores-grid">
+                        <div class="score-item"><div class="score-label-wrap"><span class="score-label">Historical Base Rate</span><span class="score-value" id="val_hbr">0</span></div><div class="score-bar-bg"><div class="score-bar-fill" id="bar_hbr"></div></div></div>
+                        <div class="score-item"><div class="score-label-wrap"><span class="score-label">Volume Anomaly</span><span class="score-value" id="val_va">0</span></div><div class="score-bar-bg"><div class="score-bar-fill" id="bar_va"></div></div></div>
+                        <div class="score-item"><div class="score-label-wrap"><span class="score-label">Market Cap Weight</span><span class="score-value" id="val_mcw">0</span></div><div class="score-bar-bg"><div class="score-bar-fill" id="bar_mcw"></div></div></div>
+                        <div class="score-item"><div class="score-label-wrap"><span class="score-label">Freshness</span><span class="score-value" id="val_fr">0</span></div><div class="score-bar-bg"><div class="score-bar-fill" id="bar_fr"></div></div></div>
+                        <div class="score-item"><div class="score-label-wrap"><span class="score-label">Sentiment Delta</span><span class="score-value" id="val_sd">0</span></div><div class="score-bar-bg"><div class="score-bar-fill" id="bar_sd"></div></div></div>
+                    </div>
+                    <div class="radar-chart-wrap">
+                        <canvas id="radarChart" width="180" height="180"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CHAT -->
+            <div class="chat-section">
+                <div class="chat-header">
+                    <i class="fa-regular fa-comment-dots"></i>
+                    <h3>Portfolio Impact Q&A</h3>
+                </div>
+                <div class="chat-messages" id="chatArea">
+                    <div class="message ai">
+                        <div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                        <div class="msg-bubble">Select a signal from the radar feed on the left, then ask portfolio-aware questions here.</div>
+                    </div>
+                </div>
+                <div class="chat-input-area" id="chatInputArea" style="display: none;">
+                    <form class="input-wrapper" id="chatForm">
+                        <input type="text" id="chatInput" class="chat-input" placeholder="e.g. I hold Axis Bank — does this HDFC signal affect me?" autocomplete="off">
+                        <button type="submit" class="btn-send" id="btnSend"><i class="fa-solid fa-paper-plane"></i></button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // ─── CONFIG ───
+        const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
+        const MODEL = "claude-sonnet-4-20250514";
+        const STORAGE_KEY = "opportunity_radar_signals";
+
+        function getApiKey() {
+            return document.getElementById('apiKeyInput').value.trim();
+        }
+        function apiHeaders() {
+            const h = {
+                'Content-Type': 'application/json',
+                'anthropic-version': '2023-06-01',
+                'anthropic-dangerous-direct-browser-access': 'true'
+            };
+            const key = getApiKey();
+            if(key) h['x-api-key'] = key;
+            return h;
+        }
+
+        // ─── SEED DATA ───
+        const DEFAULT_SIGNALS = [
+            { id:"sig_1", company:"Tata Consultancy Services", ticker:"TCS", signal_type:"Buyback Announcement", confidence:94, sector:"IT Services", source:"BSE Board Resolution", rationale:"Board approves ₹17,000 crore share buyback at ₹4,150/share, signaling strong management conviction in valuation.", scores:{ hbr:88, va:92, mcw:95, fr:100, sd:85 }},
+            { id:"sig_2", company:"HDFC Bank Ltd", ticker:"HDFCBANK", signal_type:"Insider Trade", confidence:89, sector:"Financials", source:"NSE Disclosures", rationale:"Promoter group acquired 1.2M shares in open market yesterday, the largest buy in 18 months following a recent correction.", scores:{ hbr:76, va:84, mcw:100, fr:95, sd:68 }},
+            { id:"sig_3", company:"Infosys Ltd", ticker:"INFY", signal_type:"Earnings Surprise", confidence:96, sector:"IT Services", source:"Q3 Earnings Release", rationale:"Reported Q3 margins hit 21.3% vs street estimate of 20.6%, with upward revision in FY revenue guidance.", scores:{ hbr:90, va:78, mcw:92, fr:85, sd:94 }},
+            { id:"sig_4", company:"Zomato Ltd", ticker:"ZOMATO", signal_type:"Bulk Deal", confidence:82, sector:"Consumer Discretionary", source:"NSE Block Deals", rationale:"Foreign institutional fund exited 3.5% stake via block deal absorbed entirely by domestic mutual funds within minutes.", scores:{ hbr:65, va:98, mcw:75, fr:90, sd:55 }},
+            { id:"sig_5", company:"Tata Motors", ticker:"TATAMOTORS", signal_type:"Mgmt Commentary Shift", confidence:87, sector:"Automobile", source:"Investor Call Transcript", rationale:"CEO explicitly pivots focus from volume growth to margin expansion, citing plateauing EV CAPEX cycle.", scores:{ hbr:72, va:64, mcw:88, fr:80, sd:89 }}
+        ];
+
+        // Rotating sample filings for the Scan button
+        const SAMPLE_FILINGS = [
+            "BSE DISCLOSURE: Reliance Industries Ltd board has today approved an extensive capital expenditure plan of Rs 60,000 crores to accelerate the rollout of its New Energy ecosystem over the next 3 years. This unexpected aggressive expansion aims to solidify its global renewables supply chain and is expected to expand long term gross margins by 200-250 bps.",
+            "NSE ANNOUNCEMENT: Bajaj Finance Ltd reports Q4 FY26 consolidated Net Profit of Rs 4,450 crores vs street estimate of Rs 3,900 crores. AUM grew 29% YoY to Rs 3.45 lakh crores. Cost-to-income ratio fell to 31.2% from 33.8%. The board approved a dividend of Rs 36 per share and a 1:1 bonus issue.",
+            "BSE INSIDER DISCLOSURE: Mr. Rajesh Gopinathan, former CEO of a large IT company and currently independent director at Divi's Laboratories Ltd (DIVISLAB), purchased 50,000 shares at Rs 3,815 per share on the open market. This follows the company's announcement of a new biologics CDMO facility in Kakinada with a projected capacity of 20,000 litres.",
+            "NSE BLOCK DEAL: SBI Life Insurance Company Ltd — Goldman Sachs (Singapore) offloaded 2.8 crore shares representing 2% stake at Rs 1,540 per share via block deal. The entire lot was picked up by Kotak Mutual Fund and HDFC Life in equal proportion. This comes ahead of IRDAI's new surrender value guidelines expected next quarter."
+        ];
+        let filingIndex = 0;
+
+        // Offline fallback results matching each sample filing
+        const FALLBACK_RESULTS = [
+            { company:"Reliance Industries Ltd", ticker:"RELIANCE", signal_type:"CapEx Expansion", confidence:91, sector:"Conglomerate / Energy", source:"BSE Board Disclosure", rationale:"Massive ₹60,000 Cr New Energy capex plan signals aggressive long-term margin expansion strategy.", scores:{ hbr:80, va:70, mcw:100, fr:98, sd:82 }},
+            { company:"Bajaj Finance Ltd", ticker:"BAJFINANCE", signal_type:"Earnings Surprise", confidence:95, sector:"Financials / NBFC", source:"Q4 FY26 Results", rationale:"Net profit beat of 14% over street estimates with AUM growing 29% YoY and bonus issue announced.", scores:{ hbr:85, va:88, mcw:94, fr:100, sd:91 }},
+            { company:"Divi's Laboratories Ltd", ticker:"DIVISLAB", signal_type:"Insider Trade", confidence:86, sector:"Pharmaceuticals", source:"BSE Insider Disclosure", rationale:"Independent director purchases ₹19 Cr worth of shares coinciding with new biologics CDMO facility announcement.", scores:{ hbr:74, va:72, mcw:82, fr:92, sd:78 }},
+            { company:"SBI Life Insurance", ticker:"SBILIFE", signal_type:"Bulk Deal", confidence:84, sector:"Insurance / Financials", source:"NSE Block Deals", rationale:"Goldman Sachs exits 2% stake absorbed by domestic MFs, signaling institutional ownership rotation ahead of regulatory changes.", scores:{ hbr:68, va:96, mcw:86, fr:94, sd:60 }}
+        ];
+
+        // ─── STATE ───
+        let signals = [];
+        let selectedSignalId = null;
+        let chatHistory = [];
+        let isChatting = false;
+        let radarChartInstance = null;
+
+        // ─── PERSISTENCE ───
+        function saveSignals() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(signals)); } catch(e) {}
+        }
+        function loadSignals() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if(saved) {
+                    const parsed = JSON.parse(saved);
+                    if(parsed && parsed.length > 0) return parsed;
+                }
+            } catch(e) {}
+            return [...DEFAULT_SIGNALS];
+        }
+
+        // ─── RENDER ───
+        const feedList = document.getElementById('feedList');
+
+        function renderFeed() {
+            feedList.innerHTML = '';
+            signals.forEach((sig, i) => {
+                const card = document.createElement('div');
+                card.className = `signal-card${selectedSignalId === sig.id ? ' active' : ''}`;
+                card.onclick = () => selectSignal(sig.id);
+                card.innerHTML = `
+                    <div class="card-top">
+                        <div class="company-info">
+                            <span class="company-name">${esc(sig.company)}</span>
+                            <span class="ticker">${esc(sig.ticker)}</span>
+                        </div>
+                        <div class="confidence-badge"><i class="fa-solid fa-check-circle"></i> ${sig.confidence}%</div>
+                    </div>
+                    <div class="signal-type"><i class="fa-solid fa-bullseye"></i> ${esc(sig.signal_type)}</div>
+                    <div class="card-rationale">${esc(sig.rationale)}</div>
+                    <div class="sector-source">
+                        <span><i class="fa-solid fa-briefcase"></i> ${esc(sig.sector)}</span>
+                        <span><i class="fa-solid fa-file-invoice"></i> ${esc(sig.source)}</span>
+                    </div>`;
+                feedList.appendChild(card);
+            });
+        }
+
+        function selectSignal(id) {
+            selectedSignalId = id;
+            renderFeed();
+            const sig = signals.find(s => s.id === id);
+            if(!sig) return;
+
+            document.getElementById('scoringSection').style.display = 'block';
+            document.getElementById('chatInputArea').style.display = 'block';
+            document.getElementById('detailCompanyName').innerText = sig.company;
+            document.getElementById('detailMeta').innerText = `NSE: ${sig.ticker}  •  ${sig.signal_type}  •  ${sig.confidence}% Confidence`;
+            document.getElementById('detailRationale').innerText = sig.rationale;
+
+            // Normalise score keys (handle old format & new)
+            const sc = normaliseScores(sig.scores);
+            const keys = ['hbr', 'va', 'mcw', 'fr', 'sd'];
+            keys.forEach(k => { document.getElementById(`bar_${k}`).style.width = '0%'; document.getElementById(`val_${k}`).innerText = '0'; });
+
+            setTimeout(() => {
+                keys.forEach(k => {
+                    const v = sc[k] || 0;
+                    const bar = document.getElementById(`bar_${k}`);
+                    bar.style.width = v + '%';
+                    bar.style.background = v < 65 ? 'var(--warning)' : v > 85 ? 'var(--success)' : 'var(--et-orange)';
+                    bar.style.boxShadow = v < 65 ? '0 0 8px rgba(245,158,11,0.5)' : v > 85 ? '0 0 8px rgba(16,185,129,0.5)' : '0 0 8px rgba(242,92,39,0.5)';
+                    document.getElementById(`val_${k}`).innerText = v;
+                });
+                drawRadar(sc);
+            }, 60);
+
+            addSystemMsg(`**${sig.company} (${sig.ticker})** selected — ask a question below.`);
+        }
+
+        function normaliseScores(s) {
+            if(!s) return { hbr: 50, va: 50, mcw: 50, fr: 50, sd: 50 };
+            if('hbr' in s) return s;
+            return {
+                hbr: s.historical_base_rate || 50,
+                va: s.volume_anomaly || 50,
+                mcw: s.market_cap_weight || 50,
+                fr: s.freshness || 50,
+                sd: s.sentiment_delta || 50
+            };
+        }
+
+        // ─── RADAR CHART ───
+        function drawRadar(sc) {
+            const ctx = document.getElementById('radarChart').getContext('2d');
+            if(radarChartInstance) radarChartInstance.destroy();
+            radarChartInstance = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Base Rate', 'Vol. Anomaly', 'Mkt Cap', 'Freshness', 'Sentiment Δ'],
+                    datasets: [{
+                        data: [sc.hbr, sc.va, sc.mcw, sc.fr, sc.sd],
+                        borderColor: 'rgba(242,92,39,0.9)',
+                        backgroundColor: 'rgba(242,92,39,0.15)',
+                        pointBackgroundColor: 'rgba(242,92,39,1)',
+                        pointRadius: 3,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        r: {
+                            beginAtZero: true, max: 100,
+                            ticks: { display: false, stepSize: 25 },
+                            grid: { color: 'rgba(255,255,255,0.08)' },
+                            angleLines: { color: 'rgba(255,255,255,0.08)' },
+                            pointLabels: { color: '#94a3b8', font: { size: 9, family: 'Inter' } }
+                        }
+                    },
+                    animation: { duration: 900 }
+                }
+            });
+        }
+
+        // ─── SCAN FILING ───
+        async function scanNewFiling() {
+            const btn = document.getElementById('btnScan');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Scanning…`;
+
+            const lc = document.createElement('div');
+            lc.className = 'loading-card';
+            lc.id = 'loadingCard';
+            lc.innerHTML = `<div class="radar-spinner"></div>
+                <div style="font-size:0.8rem;font-weight:500;">Ingesting BSE / NSE Filing…</div>
+                <div style="font-size:0.7rem;color:var(--text-muted);">classify → extract → synthesize</div>`;
+            feedList.insertBefore(lc, feedList.firstChild);
+
+            const currentFilingIdx = filingIndex % SAMPLE_FILINGS.length;
+            const filingText = SAMPLE_FILINGS[currentFilingIdx];
+            filingIndex++;
+
+            const hasKey = !!getApiKey();
+
+            // Simulate a short delay for realism even in offline mode
+            const delay = ms => new Promise(r => setTimeout(r, ms));
+
+            if (hasKey) {
+                // ONLINE: Call the real Anthropic API
+                const prompt = `You are a financial analysis engine. Analyze this Indian BSE/NSE filing. Output ONLY valid JSON matching this schema exactly (no markdown, no backticks):
+{"company":"string","ticker":"string","signal_type":"string","confidence":number,"sector":"string","source":"string","rationale":"string (one concise sentence)","scores":{"hbr":number,"va":number,"mcw":number,"fr":number,"sd":number}}
+All score values 0-100. Filing:\n${filingText}`;
+                try {
+                    const res = await fetch(ANTHROPIC_URL, {
+                        method: 'POST',
+                        headers: apiHeaders(),
+                        body: JSON.stringify({ model: MODEL, max_tokens: 1024, messages: [{ role: 'user', content: prompt }] })
+                    });
+                    const data = await res.json();
+                    if(data.content && data.content[0].text) {
+                        let t = data.content[0].text.replace(/^```json/mi,'').replace(/```$/m,'').trim();
+                        const parsed = JSON.parse(t);
+                        parsed.id = "sig_" + Date.now();
+                        signals.unshift(parsed);
+                        saveSignals();
+                    } else if(data.error) {
+                        throw new Error(data.error.message || 'API error');
+                    }
+                } catch(err) {
+                    console.error("Scan Error:", err);
+                    showToast("API call failed — using offline analysis.");
+                    // Fall back to offline
+                    await delay(800);
+                    const fb = {...FALLBACK_RESULTS[currentFilingIdx % FALLBACK_RESULTS.length], id: "sig_" + Date.now()};
+                    signals.unshift(fb);
+                    saveSignals();
+                }
+            } else {
+                // OFFLINE: Use pre-computed fallback results with simulated delay
+                await delay(1500 + Math.random() * 1000);
+                const fb = {...FALLBACK_RESULTS[currentFilingIdx % FALLBACK_RESULTS.length], id: "sig_" + Date.now()};
+                signals.unshift(fb);
+                saveSignals();
+                showToast("Offline mode: simulated AI analysis complete.");
+            }
+
+            const el = document.getElementById('loadingCard');
+            if(el) el.remove();
+            btn.disabled = false;
+            btn.innerHTML = `<i class="fa-solid fa-file-contract"></i> Scan Filing`;
+            renderFeed();
+            if(signals.length) selectSignal(signals[0].id);
+        }
+
+        // ─── CHAT ───
+        const chatForm = document.getElementById('chatForm');
+        const chatInput = document.getElementById('chatInput');
+        const chatArea = document.getElementById('chatArea');
+        const btnSend = document.getElementById('btnSend');
+
+        function addSystemMsg(text) {
+            const d = document.createElement('div');
+            d.className = 'message ai';
+            d.innerHTML = `<div class="avatar"><i class="fa-solid fa-info"></i></div><div class="msg-bubble">${mdParse(text)}</div>`;
+            chatArea.appendChild(d);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // Generate offline chat response based on selected signal and user question
+        function generateOfflineResponse(msg, sig) {
+            const q = msg.toLowerCase();
+            const name = sig ? sig.company : 'the selected company';
+            const ticker = sig ? sig.ticker : 'N/A';
+            const sc = sig ? normaliseScores(sig.scores) : {};
+
+            if(q.includes('hold') || q.includes('portfolio') || q.includes('affect')) {
+                return `**Portfolio Impact Analysis**\n\nBased on the current signal for **${name} (${ticker})**:\n\n- **Signal Type:** ${sig ? sig.signal_type : 'N/A'} with **${sig ? sig.confidence : 0}% confidence**\n- **Sentiment Delta:** ${sc.sd || 0}/100 — indicates ${(sc.sd||0) > 70 ? 'positive' : 'mixed'} sentiment shift\n\nIf you hold stocks in the same sector (${sig ? sig.sector : 'N/A'}), this signal could have a **correlation effect**. Companies in the same sector often see sympathy moves following high-confidence events.\n\n**Key consideration:** The Volume Anomaly score of ${sc.va || 0}/100 suggests ${(sc.va||0) > 80 ? 'significant institutional activity' : 'normal trading volumes'}, which is an important factor for cross-portfolio impact assessment.\n\n*Source: ${sig ? sig.source : 'N/A'}*`;
+            }
+            if(q.includes('risk') || q.includes('downside')) {
+                return `**Risk Assessment for ${name}**\n\n- **Historical Base Rate:** ${sc.hbr || 0}/100 — ${(sc.hbr||0) > 75 ? 'strong historical precedent supports this signal type' : 'limited historical data for this pattern'}\n- **Market Cap Weight:** ${sc.mcw || 0}/100 — ${(sc.mcw||0) > 85 ? 'large-cap stability reduces tail risk' : 'mid/small cap volatility is a factor'}\n\nThe primary downside risk is signal degradation if follow-up filings contradict the initial disclosure. Monitor the Freshness score (currently ${sc.fr || 0}/100) as it decays over time.\n\n*Source: ${sig ? sig.source : 'N/A'}*`;
+            }
+            return `**Analysis: ${name} (${ticker})**\n\nThis signal carries a **${sig ? sig.confidence : 0}% confidence score** based on our 5-factor scoring model:\n\n- Historical Base Rate: **${sc.hbr || 0}**/100\n- Volume Anomaly: **${sc.va || 0}**/100\n- Market Cap Weight: **${sc.mcw || 0}**/100\n- Freshness: **${sc.fr || 0}**/100\n- Sentiment Delta: **${sc.sd || 0}**/100\n\n${sig ? sig.rationale : ''}\n\nFor deeper analysis, paste your Anthropic API key in the header to enable live AI-powered responses.\n\n*Source: ${sig ? sig.source : 'N/A'}*`;
+        }
+
+        // Simulate streaming text effect for offline responses
+        async function simulateStream(target, text) {
+            const words = text.split(' ');
+            let displayed = '';
+            for(let i = 0; i < words.length; i++) {
+                displayed += (i > 0 ? ' ' : '') + words[i];
+                target.innerHTML = mdParse(displayed);
+                chatArea.scrollTop = chatArea.scrollHeight;
+                await new Promise(r => setTimeout(r, 18 + Math.random() * 22));
+            }
+            return displayed;
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const msg = chatInput.value.trim();
+            if(!msg || isChatting) return;
+
+            appendMsg('user', msg);
+            chatHistory.push({ role: 'user', content: msg });
+            chatInput.value = '';
+            chatInput.disabled = true;
+            btnSend.disabled = true;
+            isChatting = true;
+
+            const bubbleId = 'aib_' + Date.now();
+            const aiDiv = document.createElement('div');
+            aiDiv.className = 'message ai';
+            aiDiv.innerHTML = `<div class="avatar"><i class="fa-solid fa-robot"></i></div>
+                <div class="msg-bubble" id="${bubbleId}"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+            chatArea.appendChild(aiDiv);
+            chatArea.scrollTop = chatArea.scrollHeight;
+
+            const target = document.getElementById(bubbleId);
+            let fullText = "";
+
+            const sig = signals.find(s => s.id === selectedSignalId);
+            const hasKey = !!getApiKey();
+
+            if (hasKey) {
+                // ONLINE: Real API call with streaming
+                const ctx = sig ? JSON.stringify(sig) : "No signal selected.";
+                const sysPrompt = `You are the AI co-pilot of the Opportunity Radar platform for Indian equity markets. Current signal context: ${ctx}. Provide highly analytical, source-cited answers. Do NOT give direct investment advice.`;
+                try {
+                    const res = await fetch(ANTHROPIC_URL, {
+                        method: 'POST',
+                        headers: apiHeaders(),
+                        body: JSON.stringify({ model: MODEL, system: sysPrompt, max_tokens: 1024, messages: chatHistory.slice(-6), stream: true })
+                    });
+                    if(!res.ok) { throw new Error('API Error ' + res.status); }
+                    target.innerHTML = "";
+                    const reader = res.body.getReader();
+                    const dec = new TextDecoder();
+                    while(true) {
+                        const { done, value } = await reader.read();
+                        if(done) break;
+                        for(let line of dec.decode(value, { stream: true }).split('\n')) {
+                            if(!line.startsWith('data: ')) continue;
+                            const d = line.slice(6);
+                            if(d === '[DONE]') continue;
+                            try {
+                                const p = JSON.parse(d);
+                                if(p.type === 'content_block_delta' && p.delta?.text) {
+                                    fullText += p.delta.text;
+                                    target.innerHTML = mdParse(fullText);
+                                    chatArea.scrollTop = chatArea.scrollHeight;
+                                }
+                            } catch(e) {}
+                        }
+                    }
+                    chatHistory.push({ role: 'assistant', content: fullText });
+                } catch(err) {
+                    // Fallback to offline on error
+                    const offlineText = generateOfflineResponse(msg, sig);
+                    fullText = await simulateStream(target, offlineText);
+                    chatHistory.push({ role: 'assistant', content: fullText });
+                }
+            } else {
+                // OFFLINE: Generate smart contextual response with simulated streaming
+                await new Promise(r => setTimeout(r, 600));
+                const offlineText = generateOfflineResponse(msg, sig);
+                fullText = await simulateStream(target, offlineText);
+                chatHistory.push({ role: 'assistant', content: fullText });
+            }
+
+            chatInput.disabled = false;
+            btnSend.disabled = false;
+            chatInput.focus();
+            isChatting = false;
+        });
+
+        function appendMsg(role, text) {
+            const d = document.createElement('div');
+            d.className = `message ${role}`;
+            d.innerHTML = `<div class="avatar"><i class="fa-${role==='user'?'regular fa-user':'solid fa-robot'}"></i></div><div class="msg-bubble">${esc(text)}</div>`;
+            chatArea.appendChild(d);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // ─── EXPORT ───
+        function exportReport() {
+            const sig = signals.find(s => s.id === selectedSignalId);
+            if(!sig) { showToast("Select a signal first."); return; }
+            const sc = normaliseScores(sig.scores);
+            const report = `OPPORTUNITY RADAR — Signal Report
+${'═'.repeat(45)}
+Company:      ${sig.company}
+Ticker:       ${sig.ticker}
+Signal Type:  ${sig.signal_type}
+Confidence:   ${sig.confidence}%
+Sector:       ${sig.sector}
+Source:        ${sig.source}
+
+RATIONALE
+${sig.rationale}
+
+SCORING FACTORS (out of 100)
+  Historical Base Rate:  ${sc.hbr}
+  Volume Anomaly:        ${sc.va}
+  Market Cap Weight:     ${sc.mcw}
+  Freshness:             ${sc.fr}
+  Sentiment Delta:       ${sc.sd}
+
+${'═'.repeat(45)}
+Generated by PS6 AI for Indian Investor
+${new Date().toLocaleString('en-IN')}
+`;
+            const blob = new Blob([report], { type: 'text/plain' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `${sig.ticker}_signal_report.txt`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+            showToast("Report downloaded.");
+        }
+
+        // ─── UTILS ───
+        function esc(s) { return String(s).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":"&#39;",'"':'&quot;'}[c])); }
+        function mdParse(t) {
+            let h = esc(t);
+            h = h.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            h = h.replace(/^\- (.*?)$/gm, '• $1');
+            return h;
+        }
+        function showToast(msg) {
+            const t = document.createElement('div');
+            t.className = 'toast success';
+            t.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${esc(msg)}`;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 3500);
+        }
+
+        // ─── INIT ───
+        signals = loadSignals();
+        renderFeed();
+    </script>
+</body>
+</html>
